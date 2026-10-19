@@ -1,0 +1,10 @@
+node_modules/
+dist/
+packages/*/dist/
+apps/*/dist/
+coverage/
+.env
+.npm-cache/
+playwright-report/
+test-results/
+packages/database/prisma/dev.db

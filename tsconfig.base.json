@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "useUnknownInCatchVariables": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "declaration": true,
+    "sourceMap": true,
+    "composite": true,
+    "baseUrl": ".",
+    "paths": {
+      "@applykestrel/shared": ["packages/shared/src/index.ts"],
+      "@applykestrel/core": ["packages/core/src/index.ts"],
+      "@applykestrel/database": ["packages/database/src/index.ts"],
+      "@applykestrel/ethiojobs": ["packages/job-sources-ethiojobs/src/index.ts"]
+    }
+  }
+}

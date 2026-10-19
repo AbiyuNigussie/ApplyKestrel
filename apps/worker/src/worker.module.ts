@@ -1,0 +1,11 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { LoggerModule } from 'nestjs-pino';
+import { PrismaService } from '@applykestrel/database';
+import { DiscoveryProcessor } from './discovery.processor.js';
+
+@Module({
+  imports: [ConfigModule.forRoot({ isGlobal: true }), LoggerModule.forRoot({ pinoHttp: { level: process.env.LOG_LEVEL ?? 'info', redact: ['*.email', '*.applicationEmail', '*.rawPayload'] } })],
+  providers: [PrismaService, DiscoveryProcessor],
+})
+export class WorkerModule {}
