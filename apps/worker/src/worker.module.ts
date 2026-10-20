@@ -3,9 +3,11 @@ import { ConfigModule } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
 import { PrismaService } from '@applykestrel/database';
 import { DiscoveryProcessor } from './discovery.processor.js';
+import { MatchingProcessor } from './matching.processor.js';
+import { CycleProcessor } from './cycle.processor.js';
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }), LoggerModule.forRoot({ pinoHttp: { level: process.env.LOG_LEVEL ?? 'info', redact: ['*.email', '*.applicationEmail', '*.rawPayload'] } })],
-  providers: [PrismaService, DiscoveryProcessor],
+  providers: [PrismaService, DiscoveryProcessor, MatchingProcessor, CycleProcessor],
 })
 export class WorkerModule {}

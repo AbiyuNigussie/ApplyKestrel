@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import { canonicalizeUrl, sha256 } from '@applykestrel/shared';
 
 export type JobSourceKey = 'ethiojobs';
@@ -60,19 +59,6 @@ export class SourceTransientError extends SourceError {
   public constructor(message: string) { super(message, true, 'SOURCE_TRANSIENT'); }
 }
 
-export const aiMatchResultSchema = z.object({
-  score: z.number().int().min(0).max(100),
-  matchedSkills: z.array(z.string().min(1)).max(50),
-  missingSkills: z.array(z.string().min(1)).max(50),
-  reasoning: z.string().min(1).max(1000),
-  recommendation: z.enum(['apply', 'review', 'skip']),
-});
-export type AiMatchResult = z.infer<typeof aiMatchResultSchema>;
-
-export interface LlmRequest { operation: string; model: string; promptVersion: string; input: unknown }
-export interface LlmResponse { output: unknown; inputTokens: number; outputTokens: number; estimatedCost: number; durationMs: number }
-export interface LlmProvider { readonly provider: string; complete(request: LlmRequest): Promise<LlmResponse> }
-
 export interface DeterministicMatchInput {
   candidateProfileVersion: number;
   preferredRoles: string[];
@@ -82,14 +68,6 @@ export interface DeterministicMatchInput {
 }
 export interface DeterministicMatchResult { eligible: boolean; reasons: string[] }
 export interface DeterministicJobFilter { evaluate(input: DeterministicMatchInput): DeterministicMatchResult }
-
-export interface AiBudgetRequest { operation: string; estimatedTokens: number; estimatedCost: number }
-export interface AiBudgetPolicy { authorize(request: AiBudgetRequest): Promise<{ allowed: boolean; reason?: string }> }
-export interface MatchCacheKey { candidateProfileVersion: number; jobContentHash: string; model: string; promptVersion: string }
-export interface MatchResultCache {
-  get(key: MatchCacheKey): Promise<AiMatchResult | undefined>;
-  put(key: MatchCacheKey, result: AiMatchResult): Promise<void>;
-}
 
 export interface ApplicationStrategy {
   readonly method: ApplicationMethod;

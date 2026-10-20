@@ -21,6 +21,8 @@
       "@applykestrel/shared": ["packages/shared/src/index.ts"],
       "@applykestrel/core": ["packages/core/src/index.ts"],
       "@applykestrel/database": ["packages/database/src/index.ts"],
+      "@applykestrel/matching": ["packages/matching/src/index.ts"],
+      "@applykestrel/orchestration": ["packages/orchestration/src/index.ts"],
       "@applykestrel/ethiojobs": ["packages/job-sources-ethiojobs/src/index.ts"]
     }
   }

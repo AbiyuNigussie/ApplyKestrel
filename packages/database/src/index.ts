@@ -8,3 +8,4 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
 }
 
 export { Prisma } from '@prisma/client';
+export type { ExecutionStatus } from '@prisma/client';

@@ -54,4 +54,29 @@ integration('job persistence', () => {
     expect(await prisma.job.count({ where: { sourceId, dedupeKey } })).toBe(1);
     expect(await prisma.jobSnapshot.count({ where: { jobId: first.id } })).toBe(1);
   });
+
+  it('enforces deterministic cache, notification, and permanent-exclusion idempotency', async () => {
+    const candidate = await prisma.candidate.create({ data: { displayName: 'Fixture Candidate', preferredRoles: [], preferredLocations: [] } });
+    try {
+      const job = await prisma.job.create({ data: { sourceId, dedupeKey: `id:exclusion-${String(Date.now())}`, externalId: `exclusion-${String(Date.now())}`, canonicalUrl: 'https://example.test/job/exclusion', title: 'Excluded role', categories: ['Software'], description: 'Fixture', contentHash: 'exclusion-v1' } });
+      await prisma.jobMatch.createMany({ data: [
+        { candidateId: candidate.id, jobId: job.id, profileVersion: 1, jobContentHash: job.contentHash, rulesVersion: 'deterministic-v1', outcome: 'ELIGIBLE', fitSignals: [], matchedSkills: [], rejectionReasons: [] },
+        { candidateId: candidate.id, jobId: job.id, profileVersion: 1, jobContentHash: job.contentHash, rulesVersion: 'deterministic-v1', outcome: 'ELIGIBLE', fitSignals: [], matchedSkills: [], rejectionReasons: [] },
+      ], skipDuplicates: true });
+      const match = await prisma.jobMatch.findFirstOrThrow({ where: { candidateId: candidate.id, jobId: job.id } });
+      await prisma.jobNotification.createMany({ data: [
+        { candidateId: candidate.id, jobId: job.id, matchId: match.id, target: 'telegram-target' },
+        { candidateId: candidate.id, jobId: job.id, matchId: match.id, target: 'telegram-target' },
+      ], skipDuplicates: true });
+      await prisma.candidateJobExclusion.createMany({ data: [
+        { candidateId: candidate.id, jobId: job.id, reasonType: 'FILTER', reasons: ['MISSING_REQUIRED_SKILL'] },
+        { candidateId: candidate.id, jobId: job.id, reasonType: 'FILTER', reasons: ['MISSING_REQUIRED_SKILL'] },
+      ], skipDuplicates: true });
+      expect(await prisma.candidateJobExclusion.count({ where: { candidateId: candidate.id, jobId: job.id } })).toBe(1);
+      expect(await prisma.jobMatch.count({ where: { candidateId: candidate.id, jobId: job.id } })).toBe(1);
+      expect(await prisma.jobNotification.count({ where: { candidateId: candidate.id, jobId: job.id } })).toBe(1);
+    } finally {
+      await prisma.candidate.delete({ where: { id: candidate.id } });
+    }
+  });
 });

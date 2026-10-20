@@ -9,8 +9,10 @@ export default defineConfig({
       '@applykestrel/shared': `${root}packages/shared/src/index.ts`,
       '@applykestrel/core': `${root}packages/core/src/index.ts`,
       '@applykestrel/database': `${root}packages/database/src/index.ts`,
+      '@applykestrel/matching': `${root}packages/matching/src/index.ts`,
+      '@applykestrel/orchestration': `${root}packages/orchestration/src/index.ts`,
       '@applykestrel/ethiojobs': `${root}packages/job-sources-ethiojobs/src/index.ts`
     }
   },
-  test: { include: ['packages/**/*.spec.ts', 'tests/**/*.spec.ts'], environment: 'node' }
+  test: { include: ['apps/**/*.spec.ts', 'packages/**/*.spec.ts', 'tests/**/*.spec.ts'], environment: 'node' }
 });

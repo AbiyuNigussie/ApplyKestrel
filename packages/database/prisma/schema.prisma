@@ -42,10 +42,22 @@ enum ExecutionStatus {
   DEFERRED
 }
 
-enum MatchRecommendation {
-  APPLY
-  REVIEW
-  SKIP
+enum DeterministicOutcome {
+  ELIGIBLE
+  SKIPPED
+}
+
+enum ExclusionReasonType {
+  FILTER
+  USER_DISMISSED
+}
+
+enum NotificationStatus {
+  PENDING
+  CLAIMED
+  SENT
+  FAILED
+  DISMISSED
 }
 
 model Candidate {
@@ -61,12 +73,34 @@ model Candidate {
   salaryCurrency        String?  @db.VarChar(3)
   cvReferences          Json?
   applicationPreferences Json?
+  active                 Boolean  @default(true)
+  notificationsEnabled   Boolean  @default(true)
+  telegramTarget         String?
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
   skills                CandidateSkill[]
   experience            CandidateExperience[]
+  education             CandidateEducation[]
   matches               JobMatch[]
+  exclusions            CandidateJobExclusion[]
+  notifications         JobNotification[]
+  executions            AgentExecution[]
   applications          Application[]
+}
+
+model CandidateEducation {
+  id          String    @id @default(uuid()) @db.Uuid
+  candidateId String    @db.Uuid
+  institution String
+  degree      String?
+  field       String?
+  description String?
+  startedAt   DateTime?
+  endedAt     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  @@index([candidateId, startedAt])
 }
 
 model CandidateSkill {
@@ -141,6 +175,8 @@ model Job {
   source            JobSource         @relation(fields: [sourceId], references: [id], onDelete: Restrict)
   snapshots         JobSnapshot[]
   matches           JobMatch[]
+  exclusions        CandidateJobExclusion[]
+  notifications     JobNotification[]
   applications      Application[]
   @@unique([sourceId, dedupeKey])
   @@index([sourceId, externalId])
@@ -167,20 +203,58 @@ model JobMatch {
   jobId          String              @db.Uuid
   profileVersion Int
   jobContentHash String
-  provider       String
-  model          String
-  promptVersion  String
-  score          Int
+  rulesVersion   String
+  outcome        DeterministicOutcome
+  fitSignals     String[]
   matchedSkills  String[]
-  missingSkills  String[]
-  reasoning      String
-  recommendation MatchRecommendation
+  rejectionReasons String[]
+  details        Json?
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
   candidate      Candidate           @relation(fields: [candidateId], references: [id], onDelete: Cascade)
   job            Job                 @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  @@unique([candidateId, jobId, profileVersion, jobContentHash, model, promptVersion])
-  @@index([candidateId, score])
+  notifications  JobNotification[]
+  @@unique([candidateId, jobId, profileVersion, jobContentHash, rulesVersion])
+  @@index([candidateId, outcome, updatedAt])
+}
+
+model CandidateJobExclusion {
+  id          String              @id @default(uuid()) @db.Uuid
+  candidateId String              @db.Uuid
+  jobId       String              @db.Uuid
+  reasonType  ExclusionReasonType
+  reasons     String[]
+  createdAt   DateTime            @default(now())
+  candidate   Candidate           @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  job         Job                 @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  @@unique([candidateId, jobId])
+  @@index([candidateId, reasonType, createdAt])
+}
+
+model JobNotification {
+  id                String             @id @default(uuid()) @db.Uuid
+  candidateId       String             @db.Uuid
+  jobId             String             @db.Uuid
+  matchId           String             @db.Uuid
+  channel           String             @default("telegram")
+  target            String
+  status            NotificationStatus @default(PENDING)
+  attempts          Int                @default(0)
+  leaseTokenHash    String?
+  leaseExpiresAt    DateTime?
+  externalMessageId String?
+  lastError         String?
+  sentAt            DateTime?
+  failedAt          DateTime?
+  dismissedAt       DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  candidate         Candidate          @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  job               Job                @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  match             JobMatch           @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  @@unique([candidateId, jobId, channel])
+  @@index([status, createdAt])
+  @@index([candidateId, status])
 }
 
 model Application {
@@ -221,6 +295,7 @@ model ApplicationAttempt {
 model AgentExecution {
   id             String          @id @default(uuid()) @db.Uuid
   sourceId       String?         @db.Uuid
+  candidateId    String?         @db.Uuid
   operation      String
   queueJobId     String?         @unique
   status         ExecutionStatus @default(QUEUED)
@@ -233,24 +308,8 @@ model AgentExecution {
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   source         JobSource?      @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  candidate      Candidate?      @relation(fields: [candidateId], references: [id], onDelete: SetNull)
   snapshots      JobSnapshot[]
-  aiUsage        AIUsageLog[]
   @@index([operation, status, requestedAt])
-}
-
-model AIUsageLog {
-  id             String          @id @default(uuid()) @db.Uuid
-  executionId    String?         @db.Uuid
-  operationType  String
-  provider       String
-  model          String
-  inputTokens    Int
-  outputTokens   Int
-  estimatedCost  Decimal         @db.Decimal(12, 6)
-  durationMs     Int
-  status         ExecutionStatus
-  createdAt      DateTime        @default(now())
-  execution      AgentExecution? @relation(fields: [executionId], references: [id], onDelete: SetNull)
-  @@index([createdAt, operationType])
-  @@index([provider, model])
+  @@index([candidateId, operation, requestedAt])
 }

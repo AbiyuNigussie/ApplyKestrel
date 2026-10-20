@@ -1,21 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiMatchResultSchema, jobDedupeKey } from './index.js';
-
-describe('AI contract', () => {
-  it('accepts bounded structured matching output', () => {
-    expect(aiMatchResultSchema.parse({
-      score: 85,
-      matchedSkills: ['TypeScript'],
-      missingSkills: ['AWS'],
-      reasoning: 'Strong backend match',
-      recommendation: 'apply',
-    }).score).toBe(85);
-  });
-
-  it('rejects invalid scores and recommendations', () => {
-    expect(() => aiMatchResultSchema.parse({ score: 101, matchedSkills: [], missingSkills: [], reasoning: 'x', recommendation: 'yes' })).toThrow();
-  });
-});
+import { jobDedupeKey } from './index.js';
 
 describe('job deduplication', () => {
   it('prefers the source external ID', () => {

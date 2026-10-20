@@ -5,6 +5,8 @@
   "type": "module",
   "dependencies": {
     "@applykestrel/database": "workspace:*",
+    "@applykestrel/matching": "workspace:*",
+    "@applykestrel/orchestration": "workspace:*",
     "@applykestrel/shared": "workspace:*",
     "@nestjs/common": "^11.1.8",
     "@nestjs/config": "^4.0.2",

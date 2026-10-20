@@ -5,8 +5,11 @@
     { "path": "packages/shared" },
     { "path": "packages/core" },
     { "path": "packages/database" },
+    { "path": "packages/matching" },
+    { "path": "packages/orchestration" },
     { "path": "packages/job-sources-ethiojobs" },
     { "path": "apps/api" },
-    { "path": "apps/worker" }
+    { "path": "apps/worker" },
+    { "path": "apps/mcp" }
   ]
 }

@@ -18,9 +18,10 @@
     "browser:install": "pnpm --filter @applykestrel/ethiojobs exec playwright install chromium",
     "dev:api": "tsx --tsconfig apps/api/tsconfig.json apps/api/src/main.ts",
     "dev:worker": "tsx --tsconfig apps/worker/tsconfig.json apps/worker/src/main.ts",
+    "dev:mcp": "tsx --tsconfig apps/mcp/tsconfig.json apps/mcp/src/main.ts",
     "start:api": "node apps/api/dist/main.js",
     "start:worker": "node apps/worker/dist/main.js",
-    "openclaw": "node integrations/openclaw/applykestrel/scripts/client.mjs"
+    "start:mcp": "node apps/mcp/dist/main.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.38.0",

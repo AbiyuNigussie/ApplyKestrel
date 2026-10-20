@@ -10,6 +10,17 @@ import { JobsController } from './jobs.controller.js';
 import { SourcesController } from './sources.controller.js';
 import { SourceBootstrapService } from './source-bootstrap.service.js';
 import { DiscoveryQueue } from './discovery.queue.js';
+import { CandidateCryptoService } from './candidate-crypto.service.js';
+import { CandidatesController } from './candidates.controller.js';
+import { CandidatesService } from './candidates.service.js';
+import { MatchingController } from './matching.controller.js';
+import { MatchingQueue } from './matching.queue.js';
+import { MatchingQueueToken, MatchingService } from './matching.service.js';
+import { NotificationsController } from './notifications.controller.js';
+import { NotificationsService } from './notifications.service.js';
+import { CycleQueue } from './cycle.queue.js';
+import { CyclesController } from './cycles.controller.js';
+import { CycleService } from './cycle.service.js';
 
 @Module({
   imports: [
@@ -18,18 +29,26 @@ import { DiscoveryQueue } from './discovery.queue.js';
       forRoutes: [{ path: '{*splat}', method: RequestMethod.ALL }],
       pinoHttp: {
         level: process.env.LOG_LEVEL ?? 'info',
-        redact: ['req.headers.authorization', 'req.body.personalInfo', '*.email', '*.applicationEmail', '*.rawPayload'],
+        redact: ['req.headers.authorization', 'req.body.personalInfo', 'req.body.leaseToken', '*.email', '*.applicationEmail', '*.rawPayload', '*.leaseToken'],
       },
     }),
   ],
-  controllers: [JobsController, SourcesController, ExecutionsController, HealthController],
+  controllers: [JobsController, SourcesController, ExecutionsController, HealthController, CandidatesController, MatchingController, NotificationsController, CyclesController],
   providers: [
     PrismaService,
     ApiKeyGuard,
     DiscoveryService,
     SourceBootstrapService,
     DiscoveryQueue,
+    MatchingQueue,
+    CandidateCryptoService,
+    CandidatesService,
+    MatchingService,
+    NotificationsService,
+    CycleQueue,
+    CycleService,
     { provide: DISCOVERY_QUEUE, useExisting: DiscoveryQueue },
+    { provide: MatchingQueueToken, useExisting: MatchingQueue },
   ],
 })
 export class AppModule {}

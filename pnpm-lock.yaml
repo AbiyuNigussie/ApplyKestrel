@@ -41,6 +41,12 @@ importers:
       '@applykestrel/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@applykestrel/matching':
+        specifier: workspace:*
+        version: link:../../packages/matching
+      '@applykestrel/orchestration':
+        specifier: workspace:*
+        version: link:../../packages/orchestration
       '@applykestrel/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -86,6 +92,12 @@ importers:
       '@applykestrel/ethiojobs':
         specifier: workspace:*
         version: link:../../packages/job-sources-ethiojobs
+      '@applykestrel/matching':
+        specifier: workspace:*
+        version: link:../../packages/matching
+      '@applykestrel/orchestration':
+        specifier: workspace:*
+        version: link:../../packages/orchestration
       '@applykestrel/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -117,14 +129,20 @@ importers:
         specifier: ^4.1.12
         version: 4.6.7
 
+  apps/mcp:
+    dependencies:
+      '@applykestrel/matching':
+        specifier: workspace:*
+        version: link:../../packages/matching
+      zod:
+        specifier: ^4.1.12
+        version: 4.6.7
+
   packages/core:
     dependencies:
       '@applykestrel/shared':
         specifier: workspace:*
         version: link:../shared
-      zod:
-        specifier: ^4.1.12
-        version: 4.6.7
 
   packages/database:
     dependencies:
@@ -153,6 +171,21 @@ importers:
       playwright:
         specifier: ^1.56.1
         version: 1.64.1
+
+  packages/matching:
+    dependencies:
+      zod:
+        specifier: ^4.1.12
+        version: 4.6.7
+
+  packages/orchestration:
+    dependencies:
+      '@applykestrel/database':
+        specifier: workspace:*
+        version: link:../database
+      bullmq:
+        specifier: ^5.63.0
+        version: 5.81.5
 
   packages/shared:
     dependencies:

@@ -1,0 +1,10 @@
+{
+  "name": "@applykestrel/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@applykestrel/matching": "workspace:*",
+    "zod": "^4.1.12"
+  }
+}
