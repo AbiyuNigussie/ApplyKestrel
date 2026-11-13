@@ -11,6 +11,9 @@ describe('ApplyKestrelMcpServer', () => {
     expect(response.tools.map((tool) => tool.name)).toEqual(expect.arrayContaining([
       'start_cycle', 'get_cycle_status', 'list_candidates', 'get_candidate_personal_info',
       'list_opportunities', 'claim_notification', 'complete_notification', 'dismiss_job',
+      'approve_job', 'claim_preparation', 'save_preparation', 'claim_prepared_notification',
+      'request_submission', 'claim_submission', 'save_submission_preview', 'confirm_submission',
+      'complete_submission', 'claim_submission_notification',
     ]));
   });
 

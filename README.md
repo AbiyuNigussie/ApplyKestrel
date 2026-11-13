@@ -2,6 +2,8 @@
 
 ApplyKestrel is a modular NestJS job-discovery and deterministic filtering system. It discovers public IT/software vacancies from Ethiojobs, normalizes and deduplicates them, evaluates explicit candidate constraints without an LLM, and exposes eligible jobs through an OpenClaw Telegram outbox. Live source access is disabled by default.
 
+Approved opportunities can be prepared through OpenClaw: OpenClaw tailors a CV and cover letter from evidence-bounded candidate context, while ApplyKestrel validates facts, renders versioned artifacts, and queues the finished package for Telegram review. Preparation never submits an application.
+
 ## Prerequisites
 
 - Node.js 22 or newer
@@ -19,6 +21,8 @@ If pnpm is not installed, invoke it once through npm: `npm exec --yes pnpm@10.18
 5. Apply migrations: `pnpm db:deploy`.
 6. For live discovery fallback support, install Chromium once: `pnpm browser:install`.
 7. Start `pnpm dev:api` and `pnpm dev:worker` in separate terminals. OpenClaw launches `pnpm start:mcp` (or `node apps/mcp/dist/main.js`) as a local stdio MCP server.
+
+For immediate agent wake-up after cycles and application preparation, enable OpenClaw Gateway hooks and set `OPENCLAW_WEBHOOK_URL` and `OPENCLAW_WEBHOOK_TOKEN`. See [OpenClaw integration](docs/openclaw.md). Webhook delivery is durable and polling remains only as an internal recovery mechanism.
 
 Generate the optional AES-256 candidate PII key in PowerShell with:
 
@@ -53,7 +57,7 @@ curl http://localhost:3000/api/executions/EXECUTION_UUID \
   -H 'Authorization: Bearer your-32-character-or-longer-secret'
 ```
 
-Discovery and evaluation are queued. Poll the returned execution ID for `QUEUED`, `RUNNING`, `SUCCEEDED`, `FAILED`, or `BLOCKED` status.
+Discovery and evaluation are queued. Status endpoints expose `QUEUED`, `RUNNING`, `SUCCEEDED`, `FAILED`, or `BLOCKED`. When webhooks are configured, cycle completion wakes OpenClaw automatically.
 
 OpenClaw should normally launch a complete asynchronous cycle rather than calling discovery and matching separately:
 
@@ -99,10 +103,10 @@ pnpm db:status
 
 Set `TEST_DATABASE_URL` to a migrated disposable PostgreSQL database to enable the otherwise-skipped persistence integration suite.
 
-The migrations create candidate, job, deterministic matching, exclusion, notification, application, attempt, and execution records. No LLM adapter or provider SDK exists in ApplyKestrel.
+The migrations create candidate, job, deterministic matching, exclusion, notification, application preparation, versioned artifact, AI usage, webhook delivery, attempt, and execution records. No LLM adapter or provider SDK exists in ApplyKestrel.
 
 See [OpenClaw integration](docs/openclaw.md) for MCP registration, tool behavior, and Telegram delivery setup. ApplyKestrel contains no LLM adapter; OpenClaw owns any future semantic reasoning.
 
-## Next milestone
+## Current safety boundary
 
-Add reviewed application preparation strategies, CV selection, and cover-letter requests routed exclusively through OpenClaw. Automatic submission remains disabled.
+Application preparation requires explicit Telegram approval. Generated claims must link to candidate evidence and stale generations are rejected. Accepted packages enter reversible submission preparation, but Gmail Send and the final browser Submit action require a separate per-application Telegram confirmation. ApplyKestrel records leases and results; OpenClaw performs Gmail and form interactions and must stop on CAPTCHA, authentication changes, unsupported answers, or uncertain outcomes.

@@ -16,12 +16,13 @@
     "db:deploy": "pnpm --filter @applykestrel/database prisma:deploy",
     "db:status": "pnpm --filter @applykestrel/database prisma:status",
     "browser:install": "pnpm --filter @applykestrel/ethiojobs exec playwright install chromium",
+    "setup:openclaw-webhook": "powershell -ExecutionPolicy Bypass -File scripts/setup-openclaw-webhook.ps1",
     "dev:api": "tsx --tsconfig apps/api/tsconfig.json apps/api/src/main.ts",
     "dev:worker": "tsx --tsconfig apps/worker/tsconfig.json apps/worker/src/main.ts",
-    "dev:mcp": "tsx --tsconfig apps/mcp/tsconfig.json apps/mcp/src/main.ts",
+    "dev:mcp": "tsx --env-file=.env --tsconfig apps/mcp/tsconfig.json apps/mcp/src/main.ts",
     "start:api": "node apps/api/dist/main.js",
     "start:worker": "node apps/worker/dist/main.js",
-    "start:mcp": "node apps/mcp/dist/main.js"
+    "start:mcp": "node --env-file=.env apps/mcp/dist/main.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.38.0",

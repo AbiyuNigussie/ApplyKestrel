@@ -38,6 +38,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@applykestrel/applications':
+        specifier: workspace:*
+        version: link:../../packages/applications
       '@applykestrel/database':
         specifier: workspace:*
         version: link:../../packages/database
@@ -77,6 +80,18 @@ importers:
       rxjs:
         specifier: ^7.8.2
         version: 7.8.2
+      zod:
+        specifier: ^4.1.12
+        version: 4.6.7
+
+  apps/mcp:
+    dependencies:
+      '@applykestrel/applications':
+        specifier: workspace:*
+        version: link:../../packages/applications
+      '@applykestrel/matching':
+        specifier: workspace:*
+        version: link:../../packages/matching
       zod:
         specifier: ^4.1.12
         version: 4.6.7
@@ -129,11 +144,11 @@ importers:
         specifier: ^4.1.12
         version: 4.6.7
 
-  apps/mcp:
+  packages/applications:
     dependencies:
       '@applykestrel/matching':
         specifier: workspace:*
-        version: link:../../packages/matching
+        version: link:../matching
       zod:
         specifier: ^4.1.12
         version: 4.6.7

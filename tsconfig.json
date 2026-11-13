@@ -6,6 +6,7 @@
     { "path": "packages/core" },
     { "path": "packages/database" },
     { "path": "packages/matching" },
+    { "path": "packages/applications" },
     { "path": "packages/orchestration" },
     { "path": "packages/job-sources-ethiojobs" },
     { "path": "apps/api" },

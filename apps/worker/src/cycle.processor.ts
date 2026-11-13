@@ -4,6 +4,7 @@ import { Prisma, PrismaService, type ExecutionStatus } from '@applykestrel/datab
 import { SchedulingError, scheduleDiscovery, scheduleMatching, type DiscoveryJobData, type MatchingJobData } from '@applykestrel/orchestration';
 import { errorMessage, redisConnectionFromUrl } from '@applykestrel/shared';
 import { readWorkerConfig } from './config.js';
+import { WebhookQueue } from './webhook.queue.js';
 
 interface CycleJobData { executionId: string; maxPages: number; maxJobs: number }
 const terminalStatuses: ReadonlySet<ExecutionStatus> = new Set(['SUCCEEDED', 'FAILED', 'BLOCKED', 'DEFERRED']);
@@ -15,7 +16,10 @@ export class CycleProcessor implements OnModuleInit, OnModuleDestroy {
   private worker?: Worker<CycleJobData>;
   private discoveryQueue?: Queue<DiscoveryJobData>;
   private matchingQueue?: Queue<MatchingJobData>;
-  public constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  public constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(WebhookQueue) private readonly webhooks: WebhookQueue,
+  ) {}
 
   onModuleInit(): void {
     const connection = redisConnectionFromUrl(readWorkerConfig().REDIS_URL);
@@ -77,7 +81,8 @@ export class CycleProcessor implements OnModuleInit, OnModuleDestroy {
       this.logger.log({ message: 'Discovery and deterministic matching cycle completed', executionId, stats });
     } catch (error) {
       const blocked = error instanceof SchedulingError && error.code === 'SOURCE_DISABLED';
-      await this.finish(executionId, blocked ? 'BLOCKED' : 'FAILED', stats, error instanceof SchedulingError ? error.code : 'CYCLE_FAILED', { message: errorMessage(error) });
+      const finalAttempt = blocked || job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+      await this.finish(executionId, blocked ? 'BLOCKED' : 'FAILED', stats, error instanceof SchedulingError ? error.code : 'CYCLE_FAILED', { message: errorMessage(error) }, finalAttempt);
       if (blocked) throw new UnrecoverableError(errorMessage(error));
       throw error;
     }
@@ -112,13 +117,28 @@ export class CycleProcessor implements OnModuleInit, OnModuleDestroy {
     await this.prisma.agentExecution.update({ where: { id }, data: { stats: stats as Prisma.InputJsonValue } });
   }
 
-  private async finish(id: string, status: ExecutionStatus, stats: Record<string, unknown>, errorCode?: string, errorDetails?: unknown): Promise<void> {
-    await this.prisma.agentExecution.update({ where: { id }, data: {
-      status,
-      completedAt: new Date(),
-      stats: stats as Prisma.InputJsonValue,
-      errorCode: errorCode ?? null,
-      errorDetails: errorDetails == null ? Prisma.JsonNull : errorDetails as Prisma.InputJsonValue,
-    } });
+  private async finish(id: string, status: ExecutionStatus, stats: Record<string, unknown>, errorCode?: string, errorDetails?: unknown, notifyWebhook = true): Promise<void> {
+    const webhookEnabled = notifyWebhook && Boolean(readWorkerConfig().OPENCLAW_WEBHOOK_URL);
+    const deliveryId = await this.prisma.$transaction(async (tx) => {
+      await tx.agentExecution.update({ where: { id }, data: {
+        status,
+        completedAt: new Date(),
+        stats: stats as Prisma.InputJsonValue,
+        errorCode: errorCode ?? null,
+        errorDetails: errorDetails == null ? Prisma.JsonNull : errorDetails as Prisma.InputJsonValue,
+      } });
+      if (!webhookEnabled) return null;
+      const delivery = await tx.webhookDelivery.upsert({
+        where: { eventType_aggregateId: { eventType: 'cycle.completed', aggregateId: id } },
+        create: { eventType: 'cycle.completed', aggregateId: id, payload: { status, errorCode: errorCode ?? null } },
+        update: { payload: { status, errorCode: errorCode ?? null } },
+        select: { id: true },
+      });
+      return delivery.id;
+    });
+    if (deliveryId) {
+      try { await this.webhooks.enqueue(deliveryId); }
+      catch (error) { this.logger.warn({ message: 'Immediate webhook enqueue failed; reconciler will recover it', deliveryId, error: errorMessage(error) }); }
+    }
   }
 }

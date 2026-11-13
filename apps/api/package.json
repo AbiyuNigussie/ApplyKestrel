@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@applykestrel/database": "workspace:*",
+    "@applykestrel/applications": "workspace:*",
     "@applykestrel/matching": "workspace:*",
     "@applykestrel/orchestration": "workspace:*",
     "@applykestrel/shared": "workspace:*",

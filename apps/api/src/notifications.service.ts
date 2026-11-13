@@ -33,6 +33,7 @@ export class NotificationsService {
     const fit = notification.match.fitSignals.length > 0 ? `\nMatches: ${notification.match.fitSignals.join(', ')}` : '';
     const viewUrl = notification.job.applicationUrl ?? notification.job.canonicalUrl;
     const dismissCommand = `dismiss ${notification.id}`;
+    const approveCommand = `approve ${notification.id}`;
     return {
       notificationId: notification.id,
       leaseToken: token,
@@ -41,7 +42,7 @@ export class NotificationsService {
       message: `New job for ${notification.candidate.displayName}\n\n${notification.job.title}\n${notification.job.company ?? 'Company not provided'}\n${notification.job.location ?? 'Location not provided'}${salary}${fit}`,
       viewUrl,
       dismissCommand,
-      buttons: [[{ text: 'View job', url: viewUrl }, { text: 'Dismiss', callback_data: dismissCommand }]],
+      buttons: [[{ text: 'Approve & Prepare', callback_data: approveCommand }], [{ text: 'View job', url: viewUrl }, { text: 'Dismiss', callback_data: dismissCommand }]],
     };
   }
 

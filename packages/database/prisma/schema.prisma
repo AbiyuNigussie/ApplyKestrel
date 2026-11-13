@@ -60,6 +60,52 @@ enum NotificationStatus {
   DISMISSED
 }
 
+enum PreparationStatus {
+  PENDING
+  CLAIMED
+  COMPLETED
+  FAILED
+  NEEDS_REVIEW
+}
+
+enum SubmissionStatus {
+  PENDING
+  CLAIMED
+  AWAITING_INPUT
+  AWAITING_CONFIRMATION
+  CONFIRMED
+  SUBMITTING
+  SUBMITTED
+  FAILED
+  NEEDS_REVIEW
+  CANCELLED
+}
+
+enum SubmissionPhase {
+  PREPARE
+  EXECUTE
+}
+
+enum SubmissionNotificationKind {
+  PREVIEW
+  INPUT_REQUIRED
+  RESULT
+}
+
+enum ApplicationArtifactType {
+  TAILORED_CV
+  COVER_LETTER
+  TAILORED_CV_PDF
+  COVER_LETTER_PDF
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  DELIVERING
+  DELIVERED
+  FAILED
+}
+
 model Candidate {
   id                    String   @id @default(uuid()) @db.Uuid
   profileVersion        Int      @default(1)
@@ -269,13 +315,96 @@ model Application {
   errorDetails         Json?
   submissionConfirmation String?
   submittedAt          DateTime?
+  reviewedAt           DateTime?
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
   candidate            Candidate         @relation(fields: [candidateId], references: [id], onDelete: Restrict)
   job                  Job               @relation(fields: [jobId], references: [id], onDelete: Restrict)
   attempts             ApplicationAttempt[]
+  preparations         ApplicationPreparation[]
+  artifacts            ApplicationArtifact[]
+  notifications        ApplicationNotification[]
+  submissionNotifications SubmissionNotification[]
   @@unique([candidateId, jobId])
   @@index([status, updatedAt])
+}
+
+model ApplicationPreparation {
+  id                      String            @id @default(uuid()) @db.Uuid
+  applicationId           String            @db.Uuid
+  version                 Int
+  candidateProfileVersion Int
+  jobContentHash          String
+  status                  PreparationStatus @default(PENDING)
+  instructions            String?
+  attempts                Int               @default(0)
+  leaseTokenHash          String?
+  leaseExpiresAt          DateTime?
+  lastError               String?
+  completedAt             DateTime?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+  application             Application       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  artifacts               ApplicationArtifact[]
+  notifications           ApplicationNotification[]
+  aiUsage                 AIUsageLog[]
+  @@unique([applicationId, version])
+  @@index([status, createdAt])
+}
+
+model AIUsageLog {
+  id            String                 @id @default(uuid()) @db.Uuid
+  preparationId String                 @db.Uuid
+  operation     String
+  provider      String
+  modelId       String
+  promptVersion String
+  inputTokens   Int?
+  outputTokens  Int?
+  estimatedCost Decimal?               @db.Decimal(14, 6)
+  durationMs    Int?
+  createdAt     DateTime               @default(now())
+  preparation   ApplicationPreparation @relation(fields: [preparationId], references: [id], onDelete: Cascade)
+  @@index([createdAt, provider, modelId])
+  @@index([preparationId])
+}
+
+model ApplicationArtifact {
+  id            String                  @id @default(uuid()) @db.Uuid
+  applicationId String                  @db.Uuid
+  preparationId String                  @db.Uuid
+  type          ApplicationArtifactType
+  format        String                  @default("markdown")
+  content       String
+  structuredData Json
+  contentHash   String
+  createdAt     DateTime                @default(now())
+  application   Application             @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  preparation   ApplicationPreparation  @relation(fields: [preparationId], references: [id], onDelete: Cascade)
+  @@unique([preparationId, type])
+  @@index([applicationId, type, createdAt])
+}
+
+model ApplicationNotification {
+  id                String                     @id @default(uuid()) @db.Uuid
+  applicationId     String                     @db.Uuid
+  preparationId     String                     @db.Uuid
+  channel           String                     @default("telegram")
+  target            String
+  status            NotificationStatus         @default(PENDING)
+  attempts          Int                        @default(0)
+  leaseTokenHash    String?
+  leaseExpiresAt    DateTime?
+  externalMessageId String?
+  lastError         String?
+  sentAt            DateTime?
+  failedAt          DateTime?
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
+  application       Application                @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  preparation       ApplicationPreparation     @relation(fields: [preparationId], references: [id], onDelete: Cascade)
+  @@unique([preparationId, channel])
+  @@index([status, createdAt])
 }
 
 model ApplicationAttempt {
@@ -288,8 +417,46 @@ model ApplicationAttempt {
   errorCode       String?
   errorDetails    Json?
   confirmation    String?
+  attemptNumber   Int               @default(1)
+  submissionStatus SubmissionStatus @default(PENDING)
+  phase           SubmissionPhase   @default(PREPARE)
+  attempts        Int               @default(0)
+  leaseTokenHash  String?
+  leaseExpiresAt  DateTime?
+  preview         Json?
+  answers         Json?
+  confirmedAt     DateTime?
+  externalReference String?
+  confirmationUrl String?
+  lastError       String?
   application     Application       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  notifications   SubmissionNotification[]
+  @@unique([applicationId, attemptNumber])
+  @@index([submissionStatus, phase, startedAt])
   @@index([applicationId, startedAt])
+}
+
+model SubmissionNotification {
+  id                String                     @id @default(uuid()) @db.Uuid
+  applicationId     String                     @db.Uuid
+  attemptId         String                     @db.Uuid
+  kind              SubmissionNotificationKind
+  channel           String                     @default("telegram")
+  target            String
+  status            NotificationStatus         @default(PENDING)
+  attempts          Int                        @default(0)
+  leaseTokenHash    String?
+  leaseExpiresAt    DateTime?
+  externalMessageId String?
+  lastError         String?
+  sentAt            DateTime?
+  failedAt          DateTime?
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
+  application       Application                @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  attempt           ApplicationAttempt         @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  @@unique([attemptId, kind, channel])
+  @@index([status, createdAt])
 }
 
 model AgentExecution {
@@ -312,4 +479,22 @@ model AgentExecution {
   snapshots      JobSnapshot[]
   @@index([operation, status, requestedAt])
   @@index([candidateId, operation, requestedAt])
+}
+
+model WebhookDelivery {
+  id             String                @id @default(uuid()) @db.Uuid
+  eventType      String
+  aggregateId    String                @db.Uuid
+  payload        Json
+  status         WebhookDeliveryStatus @default(PENDING)
+  attempts       Int                   @default(0)
+  nextAttemptAt  DateTime              @default(now())
+  lastAttemptAt  DateTime?
+  deliveredAt    DateTime?
+  responseStatus Int?
+  lastError      String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  @@unique([eventType, aggregateId])
+  @@index([status, nextAttemptAt])
 }

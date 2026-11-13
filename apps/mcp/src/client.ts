@@ -1,8 +1,14 @@
 import type { CandidateCreateInput, CandidateUpdateInput } from '@applykestrel/matching';
+import type { GeneratedApplication } from '@applykestrel/applications';
+import type { SubmissionCompletion, SubmissionPreview } from '@applykestrel/applications';
 import { z } from 'zod';
 import type { McpConfig } from './config.js';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const envelopeSchema = z.object({ data: z.unknown(), meta: z.unknown().optional() });
+const artifactSchema = z.object({ id: z.uuid(), type: z.string().regex(/^[A-Z_]+$/), format: z.string(), content: z.string(), contentHash: z.string().min(8) });
 
 export class ApplyKestrelClient {
   public constructor(private readonly config: McpConfig, private readonly fetcher: typeof fetch = fetch) {}
@@ -22,6 +28,44 @@ export class ApplyKestrelClient {
   completeNotification(id: string, leaseToken: string, externalMessageId?: string): Promise<unknown> { return this.request(`/api/agent/notifications/${encodeURIComponent(id)}/complete`, { method: 'POST', body: { leaseToken, ...(externalMessageId ? { externalMessageId } : {}) } }); }
   failNotification(id: string, leaseToken: string, error: string): Promise<unknown> { return this.request(`/api/agent/notifications/${encodeURIComponent(id)}/fail`, { method: 'POST', body: { leaseToken, error } }); }
   dismissJob(notificationId: string): Promise<unknown> { return this.request(`/api/agent/notifications/${encodeURIComponent(notificationId)}/dismiss`, { method: 'POST', body: {} }); }
+  approveJob(notificationId: string): Promise<unknown> { return this.request(`/api/agent/notifications/${encodeURIComponent(notificationId)}/approve`, { method: 'POST', body: {} }); }
+  claimPreparation(candidateId?: string): Promise<unknown> { return this.request('/api/agent/preparations/claim', { method: 'POST', body: candidateId ? { candidateId } : {} }); }
+  getPreparationContext(preparationId: string, leaseToken: string): Promise<unknown> { return this.request(`/api/agent/preparations/${encodeURIComponent(preparationId)}/context`, { method: 'POST', body: { leaseToken } }); }
+  savePreparation(preparationId: string, leaseToken: string, generated: GeneratedApplication): Promise<unknown> { return this.request(`/api/agent/preparations/${encodeURIComponent(preparationId)}/complete`, { method: 'POST', body: { leaseToken, ...generated } }); }
+  failPreparation(preparationId: string, leaseToken: string, error: string): Promise<unknown> { return this.request(`/api/agent/preparations/${encodeURIComponent(preparationId)}/fail`, { method: 'POST', body: { leaseToken, error } }); }
+  getApplication(applicationId: string): Promise<unknown> { return this.request(`/api/applications/${encodeURIComponent(applicationId)}`); }
+  listApplications(input: { page: number; pageSize: number; candidateId?: string | undefined; status?: string | undefined }): Promise<unknown> { return this.request(`/api/applications?${this.query(input)}`); }
+  getApplicationArtifact(artifactId: string): Promise<unknown> { return this.request(`/api/applications/artifacts/${encodeURIComponent(artifactId)}`); }
+  async materializeApplicationArtifact(artifactId: string): Promise<unknown> {
+    const artifact = artifactSchema.parse(await this.getApplicationArtifact(artifactId));
+    const directory = this.config.APPLYKESTREL_EXPORT_DIR ?? join(tmpdir(), 'applykestrel-exports');
+    await mkdir(directory, { recursive: true });
+    const extension = artifact.format === 'pdf-base64' ? 'pdf' : 'md';
+    const path = join(directory, `${artifact.id}-${artifact.type.toLowerCase()}-${artifact.contentHash.slice(0, 12)}.${extension}`);
+    const content = artifact.format === 'pdf-base64' ? Buffer.from(artifact.content, 'base64') : artifact.content;
+    await writeFile(path, content, { flag: 'w' });
+    return { artifactId: artifact.id, type: artifact.type, format: artifact.format, path, contentHash: artifact.contentHash };
+  }
+  requestRegeneration(applicationId: string, instructions: string): Promise<unknown> { return this.request(`/api/applications/${encodeURIComponent(applicationId)}/regenerate`, { method: 'POST', body: { instructions } }); }
+  acceptApplication(applicationId: string): Promise<unknown> { return this.request(`/api/applications/${encodeURIComponent(applicationId)}/accept`, { method: 'POST', body: {} }); }
+  rejectApplication(applicationId: string): Promise<unknown> { return this.request(`/api/applications/${encodeURIComponent(applicationId)}/reject`, { method: 'POST', body: {} }); }
+  claimApplicationNotification(): Promise<unknown> { return this.request('/api/agent/application-notifications/claim', { method: 'POST', body: {} }); }
+  completeApplicationNotification(id: string, leaseToken: string, externalMessageId?: string): Promise<unknown> { return this.request(`/api/agent/application-notifications/${encodeURIComponent(id)}/complete`, { method: 'POST', body: { leaseToken, ...(externalMessageId ? { externalMessageId } : {}) } }); }
+  failApplicationNotification(id: string, leaseToken: string, error: string): Promise<unknown> { return this.request(`/api/agent/application-notifications/${encodeURIComponent(id)}/fail`, { method: 'POST', body: { leaseToken, error } }); }
+  requestSubmission(applicationId: string): Promise<unknown> { return this.request(`/api/applications/${encodeURIComponent(applicationId)}/submissions`, { method: 'POST', body: {} }); }
+  listSubmissions(applicationId: string): Promise<unknown> { return this.request(`/api/applications/${encodeURIComponent(applicationId)}/submissions`); }
+  claimSubmission(): Promise<unknown> { return this.request('/api/agent/submissions/claim', { method: 'POST', body: {} }); }
+  getSubmissionContext(attemptId: string, leaseToken: string): Promise<unknown> { return this.request(`/api/agent/submissions/${encodeURIComponent(attemptId)}/context`, { method: 'POST', body: { leaseToken } }); }
+  saveSubmissionPreview(attemptId: string, leaseToken: string, preview: SubmissionPreview): Promise<unknown> { return this.request(`/api/agent/submissions/${encodeURIComponent(attemptId)}/preview`, { method: 'POST', body: { leaseToken, preview } }); }
+  submissionNeedsInput(attemptId: string, leaseToken: string, questions: string[]): Promise<unknown> { return this.request(`/api/agent/submissions/${encodeURIComponent(attemptId)}/needs-input`, { method: 'POST', body: { leaseToken, questions } }); }
+  completeSubmission(attemptId: string, leaseToken: string, completion: SubmissionCompletion): Promise<unknown> { return this.request(`/api/agent/submissions/${encodeURIComponent(attemptId)}/complete`, { method: 'POST', body: { leaseToken, completion } }); }
+  failSubmission(attemptId: string, leaseToken: string, error: string, uncertainOutcome: boolean): Promise<unknown> { return this.request(`/api/agent/submissions/${encodeURIComponent(attemptId)}/fail`, { method: 'POST', body: { leaseToken, error, uncertainOutcome } }); }
+  confirmSubmission(attemptId: string): Promise<unknown> { return this.request(`/api/submissions/${encodeURIComponent(attemptId)}/confirm`, { method: 'POST', body: {} }); }
+  cancelSubmission(attemptId: string): Promise<unknown> { return this.request(`/api/submissions/${encodeURIComponent(attemptId)}/cancel`, { method: 'POST', body: {} }); }
+  answerSubmission(attemptId: string, answers: Record<string, string>): Promise<unknown> { return this.request(`/api/submissions/${encodeURIComponent(attemptId)}/answer`, { method: 'POST', body: { answers } }); }
+  claimSubmissionNotification(): Promise<unknown> { return this.request('/api/agent/submission-notifications/claim', { method: 'POST', body: {} }); }
+  completeSubmissionNotification(id: string, leaseToken: string, externalMessageId?: string): Promise<unknown> { return this.request(`/api/agent/submission-notifications/${encodeURIComponent(id)}/complete`, { method: 'POST', body: { leaseToken, ...(externalMessageId ? { externalMessageId } : {}) } }); }
+  failSubmissionNotification(id: string, leaseToken: string, error: string): Promise<unknown> { return this.request(`/api/agent/submission-notifications/${encodeURIComponent(id)}/fail`, { method: 'POST', body: { leaseToken, error } }); }
 
   private query(values: object): string {
     const query = new URLSearchParams();

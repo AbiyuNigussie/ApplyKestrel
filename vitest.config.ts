@@ -10,6 +10,7 @@ export default defineConfig({
       '@applykestrel/core': `${root}packages/core/src/index.ts`,
       '@applykestrel/database': `${root}packages/database/src/index.ts`,
       '@applykestrel/matching': `${root}packages/matching/src/index.ts`,
+      '@applykestrel/applications': `${root}packages/applications/src/index.ts`,
       '@applykestrel/orchestration': `${root}packages/orchestration/src/index.ts`,
       '@applykestrel/ethiojobs': `${root}packages/job-sources-ethiojobs/src/index.ts`
     }

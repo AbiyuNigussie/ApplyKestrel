@@ -21,6 +21,17 @@ import { NotificationsService } from './notifications.service.js';
 import { CycleQueue } from './cycle.queue.js';
 import { CyclesController } from './cycles.controller.js';
 import { CycleService } from './cycle.service.js';
+import { ApplicationsService } from './applications.service.js';
+import { ApplicationsController } from './applications.controller.js';
+import { PreparationsController } from './preparations.controller.js';
+import { ApplicationNotificationsService } from './application-notifications.service.js';
+import { ApplicationNotificationsController } from './application-notifications.controller.js';
+import { WebhookQueue } from './webhook.queue.js';
+import { WebhooksController } from './webhooks.controller.js';
+import { SubmissionsController } from './submissions.controller.js';
+import { SubmissionsService } from './submissions.service.js';
+import { SubmissionNotificationsController } from './submission-notifications.controller.js';
+import { SubmissionNotificationsService } from './submission-notifications.service.js';
 
 @Module({
   imports: [
@@ -33,7 +44,7 @@ import { CycleService } from './cycle.service.js';
       },
     }),
   ],
-  controllers: [JobsController, SourcesController, ExecutionsController, HealthController, CandidatesController, MatchingController, NotificationsController, CyclesController],
+  controllers: [JobsController, SourcesController, ExecutionsController, HealthController, CandidatesController, MatchingController, NotificationsController, CyclesController, ApplicationsController, PreparationsController, ApplicationNotificationsController, WebhooksController, SubmissionsController, SubmissionNotificationsController],
   providers: [
     PrismaService,
     ApiKeyGuard,
@@ -47,6 +58,11 @@ import { CycleService } from './cycle.service.js';
     NotificationsService,
     CycleQueue,
     CycleService,
+    ApplicationsService,
+    ApplicationNotificationsService,
+    WebhookQueue,
+    SubmissionsService,
+    SubmissionNotificationsService,
     { provide: DISCOVERY_QUEUE, useExisting: DiscoveryQueue },
     { provide: MatchingQueueToken, useExisting: MatchingQueue },
   ],

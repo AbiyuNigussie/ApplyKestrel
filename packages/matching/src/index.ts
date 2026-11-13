@@ -41,6 +41,7 @@ export const cvReferenceSchema = z.object({
   label: shortText,
   uri: z.string().trim().min(1).max(2000),
   isDefault: z.boolean().default(false),
+  tags: z.array(shortText).max(50).default([]),
 }).strict();
 
 export const applicationPreferencesSchema = z.object({
